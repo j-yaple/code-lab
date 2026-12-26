@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d0f14">
+<title>Code Lab — Learn JavaScript</title>
+<style>
+  :root{
+    --ink:#f2f5fa;
+    --dim:#93a0b4;
+    --glass:rgba(255,255,255,.06);
+    --line:rgba(255,255,255,.13);
+    --gold:#f5c542;
+    --gold-deep:#c9971a;
+    --blue:#5fa8ff;
+    --good:#34d399;
+    --bad:#fb7185;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 700px at 8% -10%, rgba(245,197,66,.16) 0%, rgba(245,197,66,0) 58%),
+      radial-gradient(900px 620px at 105% 4%, rgba(95,168,255,.20) 0%, rgba(95,168,255,0) 55%),
+      #0d0f14;
+    background-attachment:fixed;
+    overflow-x:hidden;
+    -webkit-text-size-adjust:100%;
+    user-select:none; -webkit-user-select:none;
+  }
+  #app{
+    max-width:820px; margin:0 auto;
+    padding:calc(env(safe-area-inset-top,0px) + 10px) 16px calc(env(safe-area-inset-bottom,0px) + 20px);
+    min-height:100vh; min-height:-webkit-fill-available;
+    display:flex; flex-direction:column;
+  }
+  .topbar{display:flex; align-items:center; gap:10px; margin-bottom:12px; min-height:48px;}
+  .iconbtn{
+    border:1px solid var(--line); border-radius:14px; background:var(--glass); color:var(--ink);
+    font-size:20px; width:46px; height:44px; display:grid; place-items:center;
+    cursor:pointer; transition:transform .12s, background .2s; font-family:inherit;
+  }
+  .iconbtn:active{transform:scale(.94); background:rgba(255,255,255,.16);}
+  .iconbtn.hidden{visibility:hidden;}
+  .spacer{flex:1;}
+  .pill{
+    display:flex; align-items:center; gap:7px; border:1px solid var(--line); background:var(--glass);
+    font-weight:800; font-size:13px; padding:10px 13px; border-radius:14px; letter-spacing:.2px;
+  }
+  .screen{display:none; animation:rise .26s ease both; min-height:0;}
+  .screen.active{display:block;}
+  #scr-play.active{display:flex; flex-direction:column; flex:1 1 auto; min-height:0;}
+  #scr-done.active{display:flex; align-items:center; justify-content:center; flex:1 1 auto;}
+  @keyframes rise{from{opacity:0; transform:translateY(12px);} to{opacity:1; transform:none;}}
+  h1{font-size:clamp(28px,7.6vw,44px); margin:4px 0 8px; line-height:1.03; letter-spacing:-1px; font-weight:800;}
+  h1 em{font-style:normal; background:linear-gradient(100deg,var(--gold),#ffe9a3); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .sub{color:var(--dim); font-size:clamp(13.5px,3.7vw,16px); margin:0 0 16px; line-height:1.45;}
+  .track{height:6px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden; margin-bottom:12px;}
+  .fill{height:100%; width:0%; background:linear-gradient(90deg,var(--gold-deep),#ffe9a3); transition:width .3s ease;}
+  .prompt{
+    background:var(--glass); border:1px solid var(--line); border-radius:20px; padding:13px 15px;
+    margin-bottom:11px; display:flex; flex-direction:column; justify-content:center; gap:8px;
+  }
+  .prompt .kicker{font-size:11px; letter-spacing:1.3px; text-transform:uppercase; color:var(--gold); font-weight:800;}
+  .prompt .ask{font-size:clamp(15px,4.2vw,18px); font-weight:800; line-height:1.25; letter-spacing:-.2px;}
+  .prompt .hintline{color:var(--dim); font-size:12.5px; font-weight:600; line-height:1.35;}
+  .streak{color:#ffe9a3; font-weight:800; font-size:13px;}
+  .code{
+    font-family:var(--mono); font-size:clamp(12.5px,3.4vw,14.5px); line-height:1.55;
+    background:rgba(0,0,0,.42); border:1px solid rgba(255,255,255,.08); border-radius:13px;
+    padding:10px 12px; white-space:pre-wrap; overflow-wrap:anywhere; letter-spacing:0;
+  }
+  .code .s{color:#f7df7e;}
+  .code .k{color:#c79bff;}
+  .code .n{color:#7ee787;}
+  .stage{flex:1 1 auto; display:flex; flex-direction:column; justify-content:center; min-height:0; max-height:min(74vh,660px);}
+  .stage.list{justify-content:flex-start; max-height:none;}
+  .opts{display:grid; grid-template-columns:1fr; gap:10px; flex:0 1 auto; grid-auto-rows:minmax(56px,84px); min-height:0;}
+  .opts.five{gap:8px; grid-auto-rows:minmax(46px,68px);}
+  .opts.five .opt{min-height:46px; padding:9px 14px;}
+  .opt{
+    border:1px solid var(--line); background:rgba(255,255,255,.05); color:var(--ink);
+    border-radius:16px; padding:12px 16px; cursor:pointer; font-family:inherit;
+    font-size:clamp(15px,4.2vw,18px); font-weight:700; text-align:left; width:100%;
+    display:flex; align-items:center; gap:10px; min-height:56px;
+    transition:transform .12s, background .15s, border-color .15s;
+  }
+  .opt:active{transform:scale(.985);}
+  .opt .tag{
+    width:24px; height:24px; border-radius:8px; background:rgba(255,255,255,.1); color:var(--dim);
+    font-size:12px; font-weight:900; display:grid; place-items:center; flex:0 0 auto;
+  }
+  .opt .val{font-family:var(--mono); letter-spacing:.4px; font-size:.98em;}
+  .opt.correct{border-color:var(--good); background:rgba(52,211,153,.16); animation:pop .35s;}
+  .opt.correct .tag{background:var(--good); color:#052e21;}
+  .opt.wrong{border-color:var(--bad); background:rgba(251,113,133,.14); animation:shake .35s;}
+  .opt.wrong .tag{background:var(--bad); color:#3f0714;}
+  @keyframes pop{50%{transform:scale(1.02);}}
+  @keyframes shake{25%{transform:translateX(-6px);} 50%{transform:translateX(6px);} 75%{transform:translateX(-3px);}}
+  /* level map */
+  .levels{display:flex; flex-direction:column; gap:9px;}
+  .lvl{
+    width:100%; text-align:left; border:1px solid var(--line); background:var(--glass); color:var(--ink);
+    border-radius:16px; padding:12px 14px; cursor:pointer; font-family:inherit;
+    display:flex; align-items:center; gap:12px; min-height:64px;
+    transition:transform .13s, background .2s;
+  }
+  .lvl:active{transform:scale(.985); background:rgba(255,255,255,.13);}
+  .lvl .num{
+    width:34px; height:34px; border-radius:11px; flex:0 0 auto; display:grid; place-items:center;
+    background:rgba(245,197,66,.16); color:var(--gold); font-weight:900; font-size:15px; font-family:var(--mono);
+  }
+  .lvl .txt{flex:1; min-width:0;}
+  .lvl .nm{font-weight:800; font-size:15.5px; display:block; letter-spacing:-.2px;}
+  .lvl .sb{color:var(--dim); font-size:12px; display:block; margin-top:2px; line-height:1.3; font-weight:600;}
+  .lvl .st{font-size:15px; flex:0 0 auto; color:var(--dim); font-weight:800; letter-spacing:1px;}
+  .lvl.cleared{border-color:rgba(52,211,153,.4); background:rgba(52,211,153,.09);}
+  .lvl.cleared .num{background:rgba(52,211,153,.2); color:var(--good);}
+  .lvl.cleared .st{color:var(--gold);}
+  .lvl.current{border-color:rgba(245,197,66,.6); background:rgba(245,197,66,.13);}
+  .lvl.locked{opacity:.42;}
+  .lvl.locked .st{font-size:13px;}
+  /* order game */
+  .lines{display:flex; flex-direction:column; gap:8px;}
+  .line{
+    width:100%; text-align:left; border:1px solid var(--line); background:rgba(255,255,255,.05); color:var(--ink);
+    border-radius:13px; padding:11px 13px; cursor:pointer; font-family:var(--mono);
+    font-size:clamp(12.5px,3.4vw,14.5px); white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.45;
+    display:flex; align-items:center; gap:9px; min-height:46px;
+  }
+  .line .idx{
+    width:20px; height:20px; border-radius:6px; background:rgba(255,255,255,.1); color:var(--dim);
+    font-size:11px; font-weight:900; display:grid; place-items:center; flex:0 0 auto;
+  }
+  .line.done{border-color:var(--good); background:rgba(52,211,153,.14); opacity:.75;}
+  .line.done .idx{background:var(--good); color:#052e21;}
+  .line:active{transform:scale(.99);}
+  .verdict{min-height:34px; display:flex; align-items:center; gap:8px; font-weight:800; font-size:13.5px; margin-top:9px; line-height:1.3;}
+  .verdict.ok{color:var(--good);}
+  .verdict.no{color:var(--bad);}
+  .foot{color:var(--dim); font-size:12px; text-align:center; margin:16px 0 0; line-height:1.5;}
+  .donebox{text-align:center; display:flex; flex-direction:column; gap:8px; align-items:center;}
+  .donebox .big{font-size:clamp(42px,13vw,66px); font-weight:800; line-height:1;}
+  .donebox .stars{font-size:30px; letter-spacing:4px; color:var(--gold); min-height:38px;}
+  .donebox .msg{color:var(--dim); font-weight:700; font-size:15px; line-height:1.4; max-width:340px;}
+  .donebox .btns{display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; justify-content:center;}
+  .btn{
+    border:1px solid var(--line); background:var(--glass); color:var(--ink); font-family:inherit;
+    font-weight:800; font-size:15px; padding:14px 20px; border-radius:16px; cursor:pointer; min-height:52px;
+  }
+  .btn.primary{background:linear-gradient(120deg,rgba(245,197,66,.3),rgba(95,168,255,.26)); border-color:rgba(245,197,66,.5);}
+  .btn:active{transform:scale(.97);}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn hidden" id="backBtn" aria-label="Back">‹</button>
+    <span class="pill" id="lvlPill">Level 1</span>
+    <div class="spacer"></div>
+    <span class="pill">★ <span id="starNum">0</span></span>
+  </div>
+
+  <section class="screen active" id="scr-home">
+    <h1>Code<br><em>lab</em></h1>
+    <p class="sub">Twelve levels of JavaScript, easiest first. Clear a level to unlock the next one — get four of five right and it's yours.</p>
+    <div class="levels" id="lvlList"></div>
+    <p class="foot" id="homeFoot"></p>
+  </section>
+
+  <section class="screen" id="scr-play">
+    <div class="track"><div class="fill" id="barFill"></div></div>
+    <div class="prompt" id="prompt"></div>
+    <div class="stage" id="stage"></div>
+    <div class="verdict" id="verdict"></div>
+  </section>
+
+  <section class="screen" id="scr-done">
+    <div class="donebox" id="doneBox"></div>
+  </section>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  function $(id){ return document.getElementById(id); }
+  function load(k, d){ try{ var v = localStorage.getItem(k); return v === null ? d : v; }catch(e){ return d; } }
+  function save(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+  function rnd(n){ return Math.floor(Math.random() * n); }
+  function pick(a){ return a[rnd(a.length)]; }
+  function shuf(a){
+    a = a.slice();
+    for(var i=a.length-1;i>0;i--){ var j=rnd(i+1), t=a[i]; a[i]=a[j]; a[j]=t; }
+    return a;
+  }
+  function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  var RX = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)|(\b(?:const|let|var|function|return|if|else|for|while|of|new|typeof|true|false|null|undefined)\b)|(\b\d+(?:\.\d+)?\b)/g;
+  function hl(s){
+    return esc(s).replace(RX, function(m, str, kw, num){
+      if(str) return '<span class="s">' + str + '</span>';
+      if(kw) return '<span class="k">' + kw + '</span>';
+      return '<span class="n">' + num + '</span>';
+    });
+  }
+  function codeHTML(src){ return '<div class="code">' + hl(src) + '</div>'; }
+
+  /* ---------------- progress ---------------- */
+  var state = {
+    level: 1, idx: 0, score: 0, misses: 0, locked: false,
+    session: 0, q: null, seq: [], cleared: {}, stars: {}
+  };
+  (function restore(){
+    var raw = load("codelab_prog", "");
+    if(!raw) return;
+    try{
+      var p = JSON.parse(raw);
+      if(p && p.cleared){ state.cleared = p.cleared; state.stars = p.stars || {}; }
+    }catch(e){}
+  })();
+  function persist(){
+    save("codelab_prog", JSON.stringify({cleared:state.cleared, stars:state.stars}));
+  }
+  function totalStars(){
+    var n = 0;
+    for(var k in state.stars){ if(state.stars.hasOwnProperty(k)) n += state.stars[k]; }
+    return n;
+  }
+  function isCleared(n){ return !!state.cleared[n]; }
+  function isUnlocked(n){ return n === 1 || isCleared(n - 1); }
+
+  /* ---------------- questions ---------------- */
+  function plain(v){ return String(v); }
+  function fillers(correct){
+    var out = [], n = Number(String(correct).replace(/[^\d.-]/g, ""));
+    if(String(correct).length && !isNaN(n)){
+      out = [String(n + 1), String(n - 1), String(n + 2), String(n * 2), String(n - 2)];
+    }
+    return out.concat(["undefined", "null", "false", "true", "0", "1", "NaN"]);
+  }
+  function mc(kicker, src, ask, correct, wrongs, note){
+    correct = String(correct);
+    var seen = {}, out = [], i, w;
+    seen[correct] = 1;
+    for(i = 0; i < wrongs.length && out.length < 3; i++){
+      w = String(wrongs[i]);
+      if(!seen[w]){ seen[w] = 1; out.push(w); }
+    }
+    var extra = fillers(correct);
+    for(i = 0; i < extra.length && out.length < 3; i++){
+      w = extra[i];
+      if(!seen[w]){ seen[w] = 1; out.push(w); }
+    }
+    var opts = shuf([{h:correct, ok:true}].concat(out.map(function(x){ return {h:x, ok:false}; })));
+    var answer = 0;
+    for(i = 0; i < opts.length; i++){ if(opts[i].ok) answer = i; }
+    return {kind:"choice", kicker:kicker, src:src, ask:ask,
+            options:opts.map(function(o){ return o.h; }), answer:answer, note:note};
+  }
+
+  /* 1 — printing */
+  function genPrint(){
+    var t = rnd(6), a, b, c, right, wrongs, src, note;
+    if(t === 0){
+      a = 2 + rnd(6); b = 2 + rnd(5); c = 2 + rnd(4);
+      src = 'console.log(' + a + ' + ' + b + ' * ' + c + ');';
+      right = String(a + b * c);
+      wrongs = [String((a + b) * c), String(a + b + c), String(a * b * c)];
+      note = "Multiplication happens before addition: " + b + " * " + c + " = " + (b*c) +", then + " + a + ".";
+    } else if(t === 1){
+      a = 2 + rnd(7);
+      src = 'console.log("5" + ' + a + ');';
+      right = plain('"5' + a + '"');
+      wrongs = [plain(String(5 + a)), plain('"' + (5 + a) + '"'), plain('"' + 5 + '" + ' + a)];
+      note = "A string plus a number glues them together — it does not add. \"5\" + " + a + " is text: \"5" + a + "\".";
+    } else if(t === 2){
+      src = 'console.log(10 / 4);';
+      right = plain("2.5");
+      wrongs = [plain("2"), plain("3"), plain("0.25")];
+      note = "JavaScript does not round division. 10 / 4 is 2.5.";
+    } else if(t === 3){
+      a = 2 + rnd(3);
+      src = 'console.log(' + a + ' ** 2);';
+      right = String(a * a);
+      wrongs = [String(a * 2), String(a + a), String(a * a * a)];
+      note = "** means to the power of, so " + a + " ** 2 is " + a + " times " + a + ".";
+    } else if(t === 4){
+      src = 'console.log("Hi " + "there");';
+      right = plain('"Hi there"');
+      wrongs = [plain("Hi there"), plain('"Hithere"'), plain("undefined")];
+      note = "Two strings joined keep the space that is inside the quotes.";
+    } else {
+      a = 5 + rnd(4);
+      src = 'console.log(' + a + ' % 2);';
+      right = String(a % 2);
+      wrongs = [String(Math.floor(a / 2)), String(a % 3), String(2 % a)];
+      note = "% gives the remainder. " + a + " is odd, so " + a + " % 2 is 1.";
+    }
+    return mc("Level 1 · What prints?", src, "What does this print?", right, wrongs.slice(0, 3), note);
+  }
+
+  /* 2 — variables */
+  function genVar(){
+    var t = rnd(6), a, b, src, right, wrongs, note;
+    if(t === 0){
+      a = 2 + rnd(6); b = 2 + rnd(6);
+      src = 'let x = ' + a + ';\nx = x + ' + b + ';\nx;';
+      right = String(a + b);
+      wrongs = [String(a), String(b), String(a * b)];
+      note = "x is replaced by its old value plus " + b + ", so it ends at " + (a + b) + ".";
+    } else if(t === 1){
+      a = 5 + rnd(10); b = 2 + rnd(8);
+      src = 'let points = ' + a + ';\npoints += ' + b + ';\npoints;';
+      right = String(a + b);
+      wrongs = [String(a), String(b), String(a - b)];
+      note = "+= adds to what is already there: " + a + " + " + b + " = " + (a + b) + ".";
+    } else if(t === 2){
+      a = 2 + rnd(4); b = 2 + rnd(4);
+      src = 'let a = ' + a + ';\nlet b = a * ' + b + ';\na = 10;\nb;';
+      right = String(a * b);
+      wrongs = [String(10 * b), "10", String(a * b + 10)];
+      note = "b was worked out before a changed, so it keeps " + (a * b) + ". Later changes to a do not follow along.";
+    } else if(t === 3){
+      src = 'let count = 0;\ncount++;\ncount++;\ncount;';
+      right = "2";
+      wrongs = ["0", "1", "3"];
+      note = "count++ adds one each time. Two of them, so 2.";
+    } else if(t === 4){
+      a = 3 + rnd(5);
+      src = 'let x = ' + a + ';\nlet y = x++;\ny;';
+      right = String(a);
+      wrongs = [String(a + 1), String(a - 1), "undefined"];
+      note = "x++ hands over the old value first, then adds one. y gets " + a + " and x becomes " + (a + 1) + ".";
+    } else {
+      src = 'const name = "Ada";\nlet age = 36;\nname + " is " + age;';
+      right = plain('"Ada is 36"');
+      wrongs = [plain('"name is age"'), plain('"Ada is " + age'), plain("Ada is 36")];
+      note = "Adding strings and a number builds one piece of text.";
+    }
+    return mc("Level 2 · Variables", src, "What is the final value?", right, wrongs.slice(0, 3), note);
+  }
+
+  /* 3 — strings */
+  function genStr(){
+    var t = rnd(6), word, src, right, wrongs, note;
+    if(t === 0){
+      word = pick(["javascript", "function", "variable", "browser", "keyboard"]);
+      src = '"' + word + '".length;';
+      right = String(word.length);
+      wrongs = [String(word.length - 1), String(word.length + 1), String(word.length * 2)];
+      note = ".length counts every character — " + word.length + " in \"" + word + "\".";
+    } else if(t === 1){
+      word = pick(["cat", "dog", "sun", "moon", "star"]);
+      src = '"' + word + '".toUpperCase();';
+      right = plain('"' + word.toUpperCase() + '"');
+      wrongs = [plain('"' + word + '"'), plain('"' + word.charAt(0).toUpperCase() + word.slice(1) + '"'), plain("undefined")];
+      note = ".toUpperCase() returns a brand new string in capitals — the original is untouched.";
+    } else if(t === 2){
+      src = '"sun" + "day";';
+      right = plain('"sunday"');
+      wrongs = [plain('"sun day"'), plain('"Sunday"'), plain("undefined")];
+      note = "+ joins with nothing in between unless you put a space in the quotes yourself.";
+    } else if(t === 3){
+      src = 'let n = "Sam";\n`Hello, ${n}!`;';
+      right = plain('"Hello, Sam!"');
+      wrongs = [plain('"Hello, ${n}!"'), plain('"Hello, n!"'), plain('"Hello, Sam"')];
+      note = "Backticks plus ${ } drop a variable's value straight into the text.";
+    } else if(t === 4){
+      word = pick(["hello", "planet", "coding"]);
+      src = '"' + word + '"[1];';
+      right = plain('"' + word.charAt(1) + '"');
+      wrongs = [plain('"' + word.charAt(0) + '"'), plain('"' + word.charAt(2) + '"'), plain("1")];
+      note = "Characters are counted from 0, so [1] is the second character.";
+    } else {
+      src = '"a,b,c".split(",").length;';
+      right = "3";
+      wrongs = ["2", "5", "1"];
+      note = "split breaks the text at each comma, giving three pieces.";
+    }
+    return mc("Level 3 · Strings", src, "What is the result?", right, wrongs.slice(0, 3), note);
+  }
+
+  /* 4 — booleans and if */
+  function genBool(){
+    var t = rnd(6), age, src, right, wrongs, note;
+    if(t === 0){
+      src = '"5" == 5;';
+      right = "true";
+      wrongs = ["false", '"true"', "5"];
+      note = "== converts the text to a number first, so \"5\" and 5 look the same.";
+    } else if(t === 1){
+      src = '"5" === 5;';
+      right = "false";
+      wrongs = ["true", "5", "undefined"];
+      note = "=== checks the type too. Text is not a number, so false. This is the one to use by default.";
+    } else if(t === 2){
+      age = 10 + rnd(10);
+      src = 'let age = ' + age + ';\nif (age >= 16) {\n  console.log("can drive");\n} else {\n  console.log("too young");\n}';
+      right = plain(age >= 16 ? "can drive" : "too young");
+      wrongs = [plain(age >= 16 ? "too young" : "can drive"), "undefined", "true"];
+      note = age + " is " + (age >= 16 ? "16 or over" : "under 16") + ", so the " + (age >= 16 ? "first" : "else") + " branch runs.";
+    } else if(t === 3){
+      src = '!(4 > 2);';
+      right = "false";
+      wrongs = ["true", "4", "2"];
+      note = "4 > 2 is true, and ! flips it to false.";
+    } else if(t === 4){
+      src = 'true && false;';
+      right = "false";
+      wrongs = ["true", "undefined", "null"];
+      note = "&& needs both sides true. One is false, so the answer is false.";
+    } else {
+      src = 'let x = 0;\nif (x) {\n  console.log("yes");\n} else {\n  console.log("no");\n}';
+      right = plain("no");
+      wrongs = [plain("yes"), plain("0"), "undefined"];
+      note = "0 counts as falsy in JavaScript, so the else branch runs.";
+    }
+    return mc("Level 4 · True or false", src, "What is the result?", right, wrongs.slice(0, 3), note);
+  }
+
+  /* 5 — arrays */
+  function genArr(){
+    var t = rnd(6), src, right, wrongs, note, cols, n;
+    if(t === 0){
+      cols = shuf(["red", "green", "blue", "pink"]).slice(0, 3);
+      src = 'const a = ["' + cols.join('", "') + '"];\na[1];';
+      right = plain('"' + cols[1] + '"');
+      wrongs = [plain('"' + cols[0] + '"'), plain('"' + cols[2] + '"'), plain("1")];
+      note = "Counting starts at 0, so a[1] is the second item.";
+    } else if(t === 1){
+      n = 2 + rnd(4);
+      src = 'const a = [10, 20, 30, 40, 50].slice(0, ' + n + ');\na.length;';
+      right = String(n);
+      wrongs = [String(n - 1), String(n + 1), String(n * 2)];
+      note = "slice(0, " + n + ") keeps " + n + " items, so .length is " + n + ".";
+    } else if(t === 2){
+      src = 'const a = [1, 2];\na.push(3);\na;';
+      right = plain("[1, 2, 3]");
+      wrongs = [plain("[3, 1, 2]"), plain("[1, 2]"), plain("3")];
+      note = "push adds to the end of the array.";
+    } else if(t === 3){
+      src = '[10, 20, 30].includes(20);';
+      right = "true";
+      wrongs = ["false", "1", "20"];
+      note = "includes asks whether the value is in the list. 20 is.";
+    } else if(t === 4){
+      src = 'const a = ["x", "y", "z"];\na[a.length - 1];';
+      right = plain('"z"');
+      wrongs = [plain('"x"'), plain('"y"'), "undefined"];
+      note = "The last item sits at length - 1, which is 2 here.";
+    } else {
+      src = '[1, 2, 3].indexOf(3);';
+      right = "2";
+      wrongs = ["3", "1", "-1"];
+      note = "indexOf gives the position. 3 is the third item, so position 2.";
+    }
+    return mc("Level 5 · Arrays", src, "What is the result?", right, wrongs.slice(0, 3), note);
+  }
+
+  /* 6 — loops */
+  function genLoop(){
+    var t = rnd(6), n, src, right, wrongs, note;
+    if(t === 0){
+      n = 3 + rnd(4);
+      src = 'let total = 0;\nfor (let i = 1; i <= ' + n + '; i++) {\n  total += i;\n}\ntotal;';
+      right = String(n * (n + 1) / 2);
+      wrongs = [String(n), String(n * n), String(n * (n + 1) / 2 - 1)];
+      note = "It adds 1 through " + n + ", which comes to " + (n * (n+1) / 2) + ".";
+    } else if(t === 1){
+      n = 3 + rnd(5);
+      src = 'let c = 0;\nfor (let i = 0; i < ' + n + '; i++) {\n  c++;\n}\nc;';
+      right = String(n);
+      wrongs = [String(n - 1), String(n + 1), String(n * 2)];
+      note = "Starting at 0 and stopping before " + n + " runs exactly " + n + " times.";
+    } else if(t === 2){
+      n = 2 + rnd(3);
+      src = 'let s = "";\nfor (let i = 0; i < ' + n + '; i++) {\n  s += "a";\n}\ns;';
+      right = plain('"' + new Array(n + 1).join("a") + '"');
+      wrongs = [plain('"' + new Array(n).join("a") + '"'), plain('"' + new Array(n + 2).join("a") + '"'), "undefined"];
+      note = "The loop runs " + n + " times and adds one \"a\" each time.";
+    } else if(t === 3){
+      src = 'let n = 1;\nwhile (n < 20) {\n  n *= 2;\n}\nn;';
+      right = "32";
+      wrongs = ["16", "20", "64"];
+      note = "1, 2, 4, 8, 16 — still under 20 — then 32, which stops the loop.";
+    } else if(t === 4){
+      src = 'let c = 0;\nfor (let i = 1; i <= 6; i++) {\n  if (i % 2 === 0) c++;\n}\nc;';
+      right = "3";
+      wrongs = ["2", "6", "4"];
+      note = "The even numbers up to 6 are 2, 4 and 6 — three of them.";
+    } else {
+      src = 'let total = 0;\nfor (const n of [5, 10, 15]) {\n  total += n;\n}\ntotal;';
+      right = "30";
+      wrongs = ["15", "3", "150"];
+      note = "for...of walks the values themselves: 5 + 10 + 15.";
+    }
+    return mc("Level 6 · Loops", src, "What is the final value?", right, wrongs.slice(0, 3), note);
+  }
+
+  /* 7 — functions */
+  function genFn(){
+    var t = rnd(6), a, b, src, right, wrongs, note;
+    if(t === 0){
+      a = 2 + rnd(6); b = 2 + rnd(6);
+      src = 'function add(a, b) {\n  return a + b;\n}\nadd(' + a + ', ' + b + ');';
+      right = String(a + b);
+      wrongs = [String(a * b), String(a) + String(b), String(a - b)];
+      note = "a and b are filled with " + a + " and " + b + ", so it returns " + (a + b) + ".";
+    } else if(t === 1){
+      a = 2 + rnd(8);
+      src = 'const double = n => n * 2;\ndouble(' + a + ');';
+      right = String(a * 2);
+      wrongs = [String(a + 2), String(a * a), String(a)];
+      note = "The arrow function returns n * 2, so " + a + " becomes " + (a * 2) + ".";
+    } else if(t === 2){
+      src = 'function greet(name) {\n  return "Hi " + name;\n}\ngreet("Jo");';
+      right = plain('"Hi Jo"');
+      wrongs = [plain('"Hi " + Jo'), plain('"Hi"'), plain('"Hi name"')];
+      note = "The value passed in lands in name, and the return sends the text back.";
+    } else if(t === 3){
+      src = 'function f(x = 10) {\n  return x * 2;\n}\nf();';
+      right = "20";
+      wrongs = ["10", "0", "undefined"];
+      note = "Nothing was passed, so x uses its default of 10.";
+    } else if(t === 4){
+      src = 'function f() {\n  let x = 5;\n}\nf();';
+      right = "undefined";
+      wrongs = ["5", "0", "null"];
+      note = "No return statement means the function hands back undefined.";
+    } else {
+      src = 'function inc(n) {\n  return n + 1;\n}\ninc(inc(1));';
+      right = "3";
+      wrongs = ["2", "1", "4"];
+      note = "The inside call runs first and returns 2, then inc(2) returns 3.";
+    }
+    return mc("Level 7 · Functions", src, "What comes back?", right, wrongs.slice(0, 3), note);
+  }
+
+  /* 8 — objects */
+  function genObj(){
+    var t = rnd(6), name, age, src, right, wrongs, note;
+    if(t === 0){
+      name = pick(["Rex", "Milo", "Nova", "Ziggy"]);
+      age = 2 + rnd(6);
+      src = 'const dog = {\n  name: "' + name + '",\n  age: ' + age + '\n};\ndog.name;';
+      right = plain('"' + name + '"');
+      wrongs = [plain('"' + "name" + '"'), String(age), "undefined"];
+      note = "The dot reads the property called name.";
+    } else if(t === 1){
+      age = 2 + rnd(9);
+      src = 'const dog = { name: "Rex", age: ' + age + ' };\ndog["age"];';
+      right = String(age);
+      wrongs = ['"age"', '"Rex"', "undefined"];
+      note = "Bracket access with a string does the same job as the dot.";
+    } else if(t === 2){
+      src = 'const user = {\n  name: "Ada",\n  pet: { name: "Bit" }\n};\nuser.pet.name;';
+      right = plain('"Bit"');
+      wrongs = [plain('"Ada"'), plain('"pet"'), "undefined"];
+      note = "Each dot steps one level deeper.";
+    } else if(t === 3){
+      src = 'const o = { a: 1 };\no.b;';
+      right = "undefined";
+      wrongs = ["null", "0", "error"];
+      note = "Reading a property that does not exist gives undefined — it does not throw.";
+    } else if(t === 4){
+      src = 'const o = { a: 1, b: 2 };\nObject.keys(o).length;';
+      right = "2";
+      wrongs = ["1", "3", "undefined"];
+      note = "Object.keys lists the property names, and there are two.";
+    } else {
+      src = 'const o = { n: 1 };\no.n = 5;\no.n;';
+      right = "5";
+      wrongs = ["1", "undefined", "error"];
+      note = "Properties can be changed even when the object itself is const.";
+    }
+    return mc("Level 8 · Objects", src, "What is the result?", right, wrongs.slice(0, 3), note);
+  }
+
+  /* 9 — array methods */
+  function genMeth(){
+    var t = rnd(6), src, right, wrongs, note;
+    if(t === 0){
+      src = '[1, 2, 3].map(n => n * 2);';
+      right = plain("[2, 4, 6]");
+      wrongs = [plain("[1, 2, 3]"), plain("12"), plain("[2, 4, 6, 8]")];
+      note = "map runs the function on every item and keeps the list the same length.";
+    } else if(t === 1){
+      src = '[1, 2, 3, 4].filter(n => n > 2);';
+      right = plain("[3, 4]");
+      wrongs = [plain("[1, 2]"), plain("2"), plain("[3, 4, 5]")];
+      note = "filter keeps only the items where the test is true.";
+    } else if(t === 2){
+      src = '[1, 2, 3].reduce((sum, n) => sum + n, 0);';
+      right = "6";
+      wrongs = ["3", "123", "[1, 2, 3]"];
+      note = "reduce walks the list carrying a running total, starting at 0.";
+    } else if(t === 3){
+      src = '["a", "b"].map(s => s.toUpperCase());';
+      right = plain('["A", "B"]');
+      wrongs = [plain('["a", "b"]'), plain('"AB"'), plain('["A"]')];
+      note = "map works item by item, so you get a list of two capitals.";
+    } else if(t === 4){
+      src = '[5, 3, 8].filter(n => n % 2 === 1);';
+      right = plain("[5, 3]");
+      wrongs = [plain("[8]"), plain("[5, 3, 8]"), plain("[3, 5]")];
+      note = "Odd numbers stay, and filter never reorders what is left.";
+    } else {
+      src = '["hi", "there"].join(" ");';
+      right = plain('"hi there"');
+      wrongs = [plain('["hi", "there"]'), plain('"hithere"'), plain("2")];
+      note = "join glues the items into one string with the separator you give it.";
+    }
+    return mc("Level 9 · Array methods", src, "What is the result?", right, wrongs.slice(0, 3), note);
+  }
+
+  /* 10 — bug hunt */
+  function genBug(){
+    var t = rnd(5), src, ask, right, wrongs, note;
+    if(t === 0){
+      ask = "Which line stops the program?";
+      right = plain("b = 7;");
+      wrongs = [plain("let a = 5;"), plain("const b = 6;"), plain("let c = a + b;")];
+      note = "b was declared with const, so it cannot be given a new value.";
+      src = "let a = 5;\nconst b = 6;\nb = 7;\nlet c = a + b;";
+    } else if(t === 1){
+      ask = "Which line stops the program?";
+      right = plain("const z;");
+      wrongs = [plain("let x = 1;"), plain("let y = 2;"), plain("console.log(x + y);")];
+      note = "A const has to be given a value at the moment you declare it.";
+      src = "let x = 1;\nlet y = 2;\nconst z;\nconsole.log(x + y);";
+    } else if(t === 2){
+      ask = "Which line stops the program?";
+      right = plain("const m = a.length();");
+      wrongs = [plain("const n = a.length;"), plain("const a = [1, 2, 3];"), plain("console.log(n, m);")];
+      note = "length is a value, not a function. Writing () after it tries to call something that cannot be called.";
+      src = "const a = [1, 2, 3];\nconst n = a.length;\nconst m = a.length();\nconsole.log(n, m);";
+    } else if(t === 3){
+      ask = "Which line stops the program?";
+      right = plain("n.toUpperCase();");
+      wrongs = [plain("let n = 5;"), plain("const s = \"hi\";"), plain("s.toUpperCase();")];
+      note = "toUpperCase belongs to strings. A number has no such method.";
+      src = "let n = 5;\nconst s = \"hi\";\nn.toUpperCase();\ns.toUpperCase();";
+    } else {
+      ask = "Which line stops the program?";
+      right = plain("undefined.name;");
+      wrongs = [plain("const o = {};"), plain("o.missing;"), plain("const name = \"Ada\";")];
+      note = "Reading a missing property gives undefined. Reading a property of undefined throws.";
+      src = "const o = {};\no.missing;\nundefined.name;\nconst name = \"Ada\";";
+    }
+    return mc("Level 10 · Bug hunt", src, ask, right, wrongs, note);
+  }
+
+  /* 11 — order the lines */
+  var ORDER_SETS = [
+    {lines:["function add(a, b) {", "  return a + b;", "}", "add(2, 3);"],
+     why:"Declare the function, return inside it, close it, then call it."},
+    {lines:["const nums = [1, 2, 3];", "let total = 0;", "for (const n of nums) {", "  total += n;", "}"],
+     why:"Set up the list, set the starting total, then loop over it."},
+    {lines:["if (score > 90) {", '  console.log("A");', "} else {", '  console.log("B");', "}"],
+     why:"The if block comes first, the else block after it, and the brace closes last."},
+    {lines:["const nums = [1, 2, 3];", "const doubled = nums.map(n => n * 2);", "console.log(doubled);"],
+     why:"You cannot map a list before it exists, and you cannot print before mapping."},
+    {lines:["function greet(name) {", '  return "Hi " + name;', "}", 'greet("Sam");'],
+     why:"Same shape as the first one: define, return, close, call."},
+    {lines:["let count = 0;", "for (let i = 0; i < 3; i++) {", "  count += 1;", "}", "console.log(count);"],
+     why:"Start the counter, run the loop, then report the result."}
+  ];
+  function genOrder(){
+    var set = pick(ORDER_SETS);
+    var items = set.lines.map(function(ln, i){ return {txt:ln, pos:i}; });
+    return {kind:"order", kicker:"Level 11 · Build it", why:set.why,
+            ask:"Tap the lines in the order they should run.",
+            items:shuf(items)};
+  }
+
+  /* levels */
+  var LEVELS = [
+    {n:1,  name:"Print it",     sub:"What console.log spits out",       gen:genPrint, count:5, pass:4},
+    {n:2,  name:"Variables",    sub:"Boxes that hold a value",          gen:genVar,   count:5, pass:4},
+    {n:3,  name:"Strings",      sub:"Text, length, joining",            gen:genStr,   count:5, pass:4},
+    {n:4,  name:"True or false", sub:"Comparisons and if",              gen:genBool,  count:5, pass:4},
+    {n:5,  name:"Arrays",       sub:"Lists and their indexes",          gen:genArr,   count:5, pass:4},
+    {n:6,  name:"Loops",        sub:"Repeat, count, add up",            gen:genLoop,  count:5, pass:4},
+    {n:7,  name:"Functions",    sub:"Inputs and return values",         gen:genFn,    count:5, pass:4},
+    {n:8,  name:"Objects",      sub:"Properties and dots",              gen:genObj,   count:5, pass:4},
+    {n:9,  name:"Array methods", sub:"map, filter, reduce",             gen:genMeth,  count:5, pass:4},
+    {n:10, name:"Bug hunt",     sub:"Find the line that breaks",        gen:genBug,   count:5, pass:4},
+    {n:11, name:"Build it",     sub:"Put the lines in order",           gen:genOrder, count:4, pass:3},
+    {n:12, name:"Boss level",   sub:"Everything, all at once",          gen:genBoss,  count:6, pass:5}
+  ];
+  function genBoss(){
+    var gens = [genPrint, genVar, genStr, genBool, genArr, genLoop, genFn, genObj, genMeth, genBug];
+    return pick(gens)();
+  }
+  function LV(){ return LEVELS[state.level - 1]; }
+
+  /* ---------------- screens ---------------- */
+  function show(id){
+    var scr = document.querySelectorAll(".screen");
+    for(var i=0;i<scr.length;i++) scr[i].classList.remove("active");
+    $(id).classList.add("active");
+    $("backBtn").classList.toggle("hidden", id === "scr-home");
+    window.scrollTo(0, 0);
+  }
+
+  function renderHome(){
+    var html = "";
+    for(var i=0;i<LEVELS.length;i++){
+      var L = LEVELS[i], n = L.n;
+      var cls = isCleared(n) ? "cleared" : (isUnlocked(n) ? (n === nextLevel() ? "current" : "") : "locked");
+      var st = isCleared(n) ? "★".repeat(state.stars[n] || 1) : (isUnlocked(n) ? "▶" : "🔒");
+      html += '<button class="lvl ' + cls + '" data-lv="' + n + '">' +
+                '<span class="num">' + n + '</span>' +
+                '<span class="txt"><span class="nm">' + L.name + '</span><span class="sb">' + L.sub + '</span></span>' +
+                '<span class="st">' + st + '</span></button>';
+    }
+    $("lvlList").innerHTML = html;
+    $("starNum").textContent = totalStars();
+    $("lvlPill").textContent = "Level " + nextLevel();
+    var cleared = 0;
+    for(var k in state.cleared){ if(state.cleared.hasOwnProperty(k)) cleared++; }
+    $("homeFoot").textContent = cleared === 0
+      ? "Start at level 1. Four right out of five clears a level."
+      : cleared + " of 12 levels cleared · " + totalStars() + " stars · tap any cleared level to replay it";
+  }
+  function nextLevel(){
+    for(var i=1;i<=LEVELS.length;i++){ if(!isCleared(i)) return i; }
+    return LEVELS.length;
+  }
+
+  function setBar(pct){ $("barFill").style.width = Math.max(0, Math.min(100, pct)) + "%"; }
+
+  /* ---------------- round ---------------- */
+  function startLevel(n){
+    state.session++;
+    $("lvlPill").textContent = "Level " + n;
+    state.level = n; state.idx = 0; state.score = 0; state.locked = false;
+    state.q = null; state.seq = [];
+    show("scr-play");
+    nextQ();
+  }
+
+  function kickerText(){
+    var L = LV();
+    return "Level " + L.n + " · " + (state.idx) + "/" + L.count + " · " + state.score + " right";
+  }
+
+  function nextQ(){
+    var L = LV();
+    if(state.idx >= L.count){ return endLevel(); }
+    state.idx++;
+    state.q = L.gen();
+    state.misses = 0;
+    state.locked = false;
+    state.seq = [];
+    $("verdict").className = "verdict";
+    $("verdict").textContent = "";
+    paintPrompt();
+    renderKind();
+    setBar((state.idx - 1) / L.count * 100);
+  }
+
+  function paintPrompt(){
+    var q = state.q;
+    var html = '<span class="kicker">' + esc(kickerText()) + '</span>';
+    if(q.src) html += codeHTML(q.src);
+    if(q.ask) html += '<span class="ask">' + q.ask + '</span>';
+    $("prompt").innerHTML = html;
+  }
+
+  function renderKind(){
+    var q = state.q, stage = $("stage");
+    if(q.kind === "choice"){
+      stage.className = "stage";
+      var html = '<div class="opts' + (q.options.length >= 5 ? " five" : "") + '">';
+      for(var i=0;i<q.options.length;i++){
+        html += '<button class="opt" data-i="' + i + '"><span class="tag">' + "ABCDE".charAt(i) + '</span><span class="val">' + esc(q.options[i]) + '</span></button>';
+      }
+      stage.innerHTML = html + '</div>';
+    } else if(q.kind === "order"){
+      stage.className = "stage list";
+      var h = '<div class="lines">';
+      for(var j=0;j<q.items.length;j++){
+        h += '<button class="line" data-o="' + j + '"><span class="idx">' + (j+1) + '</span>' + hl(q.items[j].txt) + '</button>';
+      }
+      stage.innerHTML = h + '</div>';
+    }
+  }
+
+  /* ---- choice ---- */
+  function onChoice(btn){
+    if(state.locked) return;
+    var i = parseInt(btn.getAttribute("data-i"), 10);
+    if(i === state.q.answer){
+      btn.classList.add("correct");
+      solved(state.misses === 0);
+    } else {
+      btn.classList.add("wrong");
+      var right = document.querySelector('.opt[data-i="' + state.q.answer + '"]');
+      if(right) right.classList.add("correct");
+      state.locked = true;
+      state.misses++;
+      beep(false);
+      feedback(false, state.q.note);
+      var s = state.session;
+      setTimeout(function(){
+        if(s !== state.session) return;
+        state.locked = false;
+        nextQ();
+      }, 2600);
+    }
+  }
+
+  /* ---- order ---- */
+  function onLine(btn){
+    if(state.locked) return;
+    var j = parseInt(btn.getAttribute("data-o"), 10);
+    var item = state.q.items[j];
+    if(item.pos === state.seq.length){
+      state.seq.push(j);
+      btn.classList.add("done");
+      beep(true);
+      if(state.seq.length === state.q.items.length){
+        solved(state.misses === 0);
+      } else {
+        feedback(true, "Line " + state.seq.length + " is right — keep going.");
+      }
+    } else {
+      state.misses++;
+      beep(false);
+      btn.style.animation = "none"; void btn.offsetWidth; btn.style.animation = "shake .35s";
+      feedback(false, "Not that one next. " + state.q.why);
+    }
+  }
+
+  function feedback(ok, text){
+    var v = $("verdict");
+    v.className = "verdict " + (ok ? "ok" : "no");
+    v.textContent = (ok ? "✓ " : "✕ ") + (text || "");
+  }
+
+  function solved(firstTry){
+    if(state.locked) return;
+    state.locked = true;
+    if(firstTry) state.score++;
+    $("prompt").querySelector(".kicker").textContent = kickerText();
+    feedback(true, firstTry ? (state.q.note || state.q.why || "") : "Got there — that one does not count.");
+    beep(true);
+    var s = state.session;
+    setTimeout(function(){
+      if(s !== state.session) return;
+      state.locked = false;
+      nextQ();
+    }, firstTry ? 1700 : 1200);
+  }
+
+  function endLevel(){
+    state.session++;
+    setBar(100);
+    var L = LV();
+    var passed = state.score >= L.pass;
+    var stars = state.score >= L.count ? 3 : (state.score >= L.count - 1 ? 2 : (passed ? 1 : 0));
+    var msg, big, nextUp = null;
+
+    if(passed){
+      if(!state.cleared[L.n] || (state.stars[L.n] || 0) < stars){
+        state.cleared[L.n] = true;
+        state.stars[L.n] = Math.max(state.stars[L.n] || 0, stars);
+        persist();
+      }
+      big = "Level " + L.n + " cleared";
+      msg = state.score + " of " + L.count + " first try. " + (stars === 3 ? "Perfect run." : "Next level is unlocked.");
+      if(L.n < LEVELS.length) nextUp = LEVELS[L.n];
+    } else {
+      big = "Not yet";
+      msg = state.score + " of " + L.count + " first try — you need " + L.pass + " to clear it. Run it again; the questions change each time.";
+    }
+
+    $("doneBox").innerHTML =
+      '<div class="big" style="font-size:clamp(26px,7.5vw,38px)">' + big + '</div>' +
+      '<div class="stars">' + (stars ? "★".repeat(stars) + "☆".repeat(3 - stars) : "☆☆☆") + '</div>' +
+      '<div class="msg">' + msg + '</div>' +
+      '<div class="btns">' +
+        (passed && nextUp ? '<button class="btn primary" id="nextBtn">Level ' + nextUp.n + ': ' + nextUp.name + ' →</button>' : '') +
+        '<button class="btn" id="againBtn">Run it again</button>' +
+        '<button class="btn" id="homeBtn">All levels</button>' +
+      '</div>';
+    if($("nextBtn")) $("nextBtn").onclick = function(){ startLevel(nextUp.n); };
+    $("againBtn").onclick = function(){ startLevel(L.n); };
+    $("homeBtn").onclick = function(){ renderHome(); show("scr-home"); };
+    show("scr-done");
+    renderHome();
+  }
+
+  /* ---------------- audio ---------------- */
+  var actx = null;
+  function beep(good){
+    try{
+      if(!actx){ var AC = window.AudioContext || window.webkitAudioContext; if(!AC) return; actx = new AC(); }
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = "sine";
+      o.frequency.value = good ? 720 : 220;
+      g.gain.value = 0.045;
+      o.connect(g); g.connect(actx.destination);
+      o.start();
+      o.frequency.linearRampToValueAtTime(good ? 960 : 180, actx.currentTime + 0.12);
+      g.gain.linearRampToValueAtTime(0.0001, actx.currentTime + 0.16);
+      o.stop(actx.currentTime + 0.18);
+    }catch(e){}
+  }
+  document.addEventListener("touchstart", function(){ if(!actx){ try{ var AC = window.AudioContext || window.webkitAudioContext; if(AC) actx = new AC(); }catch(e){} } }, {passive:true});
+
+  /* ---------------- wiring ---------------- */
+  document.addEventListener("click", function(e){
+    var t = e.target.closest ? e.target.closest("[data-lv],[data-i],[data-o]") : null;
+    if(!t) return;
+    if(t.hasAttribute("data-lv")){
+      var n = parseInt(t.getAttribute("data-lv"), 10);
+      if(!isUnlocked(n)){
+        feedback(false, "Clear level " + (n - 1) + " first.");
+        return;
+      }
+      startLevel(n);
+      return;
+    }
+    if(t.classList.contains("opt")){ onChoice(t); return; }
+    if(t.classList.contains("line")){ onLine(t); return; }
+  });
+
+  $("backBtn").onclick = function(){
+    state.session++;
+    state.locked = true;
+    renderHome();
+    show("scr-home");
+  };
+
+  renderHome();
+})();
+</script>
+</body>
+</html>

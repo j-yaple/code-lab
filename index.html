@@ -281,7 +281,7 @@
       src = 'console.log(' + a + ' + ' + b + ' * ' + c + ');';
       right = String(a + b * c);
       wrongs = [String((a + b) * c), String(a + b + c), String(a * b * c)];
-      note = "Multiplication happens before addition: " + b + " * " + c + " = " + (b*c) +", then + " + a + ".";
+      note = "Multiplication happens before addition: " + b + " * " + c + " = " + (b*c) + ", then + " + a + " makes " + (a + b*c) + ".";
     } else if(t === 1){
       a = 2 + rnd(7);
       src = 'console.log("5" + ' + a + ');';

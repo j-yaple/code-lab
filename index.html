@@ -196,6 +196,13 @@
   function save(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
   function rnd(n){ return Math.floor(Math.random() * n); }
   function pick(a){ return a[rnd(a.length)]; }
+  var usedT = {};
+  function pickT(n, key){
+    var guard = 0, t;
+    do { t = rnd(n); guard++; } while(usedT[key + t] && guard < 200);
+    usedT[key + t] = 1;
+    return t;
+  }
   function shuf(a){
     a = a.slice();
     for(var i=a.length-1;i>0;i--){ var j=rnd(i+1), t=a[i]; a[i]=a[j]; a[j]=t; }
@@ -248,15 +255,16 @@
   function mc(kicker, src, ask, correct, wrongs, note){
     correct = String(correct);
     var seen = {}, out = [], i, w;
-    seen[correct] = 1;
+    function key(x){ return String(x).trim().replace(/^"(.*)"$/s, "$1").replace(/\s+/g, " "); }
+    seen[key(correct)] = 1;
     for(i = 0; i < wrongs.length && out.length < 3; i++){
       w = String(wrongs[i]);
-      if(!seen[w]){ seen[w] = 1; out.push(w); }
+      if(!seen[key(w)]){ seen[key(w)] = 1; out.push(w); }
     }
     var extra = fillers(correct);
     for(i = 0; i < extra.length && out.length < 3; i++){
       w = extra[i];
-      if(!seen[w]){ seen[w] = 1; out.push(w); }
+      if(!seen[key(w)]){ seen[key(w)] = 1; out.push(w); }
     }
     var opts = shuf([{h:correct, ok:true}].concat(out.map(function(x){ return {h:x, ok:false}; })));
     var answer = 0;
@@ -267,7 +275,7 @@
 
   /* 1 — printing */
   function genPrint(){
-    var t = rnd(6), a, b, c, right, wrongs, src, note;
+    var t = pickT(6, "genPrint"), a, b, c, right, wrongs, src, note;
     if(t === 0){
       a = 2 + rnd(6); b = 2 + rnd(5); c = 2 + rnd(4);
       src = 'console.log(' + a + ' + ' + b + ' * ' + c + ');';
@@ -277,8 +285,8 @@
     } else if(t === 1){
       a = 2 + rnd(7);
       src = 'console.log("5" + ' + a + ');';
-      right = plain('"5' + a + '"');
-      wrongs = [plain(String(5 + a)), plain('"' + (5 + a) + '"'), plain('"' + 5 + '" + ' + a)];
+      right = plain("5" + a);
+      wrongs = [plain(String(5 + a)), plain(a + "5"), plain("undefined")];
       note = "A string plus a number glues them together — it does not add. \"5\" + " + a + " is text: \"5" + a + "\".";
     } else if(t === 2){
       src = 'console.log(10 / 4);';
@@ -293,8 +301,8 @@
       note = "** means to the power of, so " + a + " ** 2 is " + a + " times " + a + ".";
     } else if(t === 4){
       src = 'console.log("Hi " + "there");';
-      right = plain('"Hi there"');
-      wrongs = [plain("Hi there"), plain('"Hithere"'), plain("undefined")];
+      right = plain("Hi there");
+      wrongs = [plain("HiThere"), plain("Hi"), plain("undefined")];
       note = "Two strings joined keep the space that is inside the quotes.";
     } else {
       a = 5 + rnd(4);
@@ -308,7 +316,7 @@
 
   /* 2 — variables */
   function genVar(){
-    var t = rnd(6), a, b, src, right, wrongs, note;
+    var t = pickT(6, "genVar"), a, b, src, right, wrongs, note;
     if(t === 0){
       a = 2 + rnd(6); b = 2 + rnd(6);
       src = 'let x = ' + a + ';\nx = x + ' + b + ';\nx;';
@@ -333,11 +341,11 @@
       wrongs = ["0", "1", "3"];
       note = "count++ adds one each time. Two of them, so 2.";
     } else if(t === 4){
-      a = 3 + rnd(5);
-      src = 'let x = ' + a + ';\nlet y = x++;\ny;';
-      right = String(a);
-      wrongs = [String(a + 1), String(a - 1), "undefined"];
-      note = "x++ hands over the old value first, then adds one. y gets " + a + " and x becomes " + (a + 1) + ".";
+      a = 2 + rnd(6); b = 2 + rnd(6);
+      src = 'let x = ' + a + ';\nlet y = ' + b + ';\nlet z = x + y;\nz * 2;';
+      right = String((a + b) * 2);
+      wrongs = [String(a + b), String(a * b), String(a + b + 2)];
+      note = "z becomes " + (a + b) + ", then z * 2 is " + ((a + b) * 2) + ".";
     } else {
       src = 'const name = "Ada";\nlet age = 36;\nname + " is " + age;';
       right = plain('"Ada is 36"');
@@ -349,7 +357,7 @@
 
   /* 3 — strings */
   function genStr(){
-    var t = rnd(6), word, src, right, wrongs, note;
+    var t = pickT(6, "genStr"), word, src, right, wrongs, note;
     if(t === 0){
       word = pick(["javascript", "function", "variable", "browser", "keyboard"]);
       src = '"' + word + '".length;';
@@ -389,7 +397,7 @@
 
   /* 4 — booleans and if */
   function genBool(){
-    var t = rnd(6), age, src, right, wrongs, note;
+    var t = pickT(6, "genBool"), age, src, right, wrongs, note;
     if(t === 0){
       src = '"5" == 5;';
       right = "true";
@@ -427,7 +435,7 @@
 
   /* 5 — arrays */
   function genArr(){
-    var t = rnd(6), src, right, wrongs, note, cols, n;
+    var t = pickT(6, "genArr"), src, right, wrongs, note, cols, n;
     if(t === 0){
       cols = shuf(["red", "green", "blue", "pink"]).slice(0, 3);
       src = 'const a = ["' + cols.join('", "') + '"];\na[1];';
@@ -436,10 +444,10 @@
       note = "Counting starts at 0, so a[1] is the second item.";
     } else if(t === 1){
       n = 2 + rnd(4);
-      src = 'const a = [10, 20, 30, 40, 50].slice(0, ' + n + ');\na.length;';
-      right = String(n);
-      wrongs = [String(n - 1), String(n + 1), String(n * 2)];
-      note = "slice(0, " + n + ") keeps " + n + " items, so .length is " + n + ".";
+      src = 'const a = ["pen", "cup", "book", "lamp"];\na.length;';
+      right = "4";
+      wrongs = ["3", "5", "0"];
+      note = ".length counts the items in the list, not the characters in them.";
     } else if(t === 2){
       src = 'const a = [1, 2];\na.push(3);\na;';
       right = plain("[1, 2, 3]");
@@ -466,7 +474,7 @@
 
   /* 6 — loops */
   function genLoop(){
-    var t = rnd(6), n, src, right, wrongs, note;
+    var t = pickT(6, "genLoop"), n, src, right, wrongs, note;
     if(t === 0){
       n = 3 + rnd(4);
       src = 'let total = 0;\nfor (let i = 1; i <= ' + n + '; i++) {\n  total += i;\n}\ntotal;';
@@ -506,7 +514,7 @@
 
   /* 7 — functions */
   function genFn(){
-    var t = rnd(6), a, b, src, right, wrongs, note;
+    var t = pickT(6, "genFn"), a, b, src, right, wrongs, note;
     if(t === 0){
       a = 2 + rnd(6); b = 2 + rnd(6);
       src = 'function add(a, b) {\n  return a + b;\n}\nadd(' + a + ', ' + b + ');';
@@ -545,7 +553,7 @@
 
   /* 8 — objects */
   function genObj(){
-    var t = rnd(6), name, age, src, right, wrongs, note;
+    var t = pickT(6, "genObj"), name, age, src, right, wrongs, note;
     if(t === 0){
       name = pick(["Rex", "Milo", "Nova", "Ziggy"]);
       age = 2 + rnd(6);
@@ -585,7 +593,7 @@
 
   /* 9 — array methods */
   function genMeth(){
-    var t = rnd(6), src, right, wrongs, note;
+    var t = pickT(6, "genMeth"), src, right, wrongs, note;
     if(t === 0){
       src = '[1, 2, 3].map(n => n * 2);';
       right = plain("[2, 4, 6]");
@@ -622,7 +630,7 @@
 
   /* 10 — bug hunt */
   function genBug(){
-    var t = rnd(5), src, ask, right, wrongs, note;
+    var t = pickT(5, "genBug"), src, ask, right, wrongs, note;
     if(t === 0){
       ask = "Which line stops the program?";
       right = plain("b = 7;");
@@ -673,7 +681,9 @@
      why:"Start the counter, run the loop, then report the result."}
   ];
   function genOrder(){
-    var set = pick(ORDER_SETS);
+    var set, guard = 0;
+    do { set = pick(ORDER_SETS); guard++; } while(usedT["order" + ORDER_SETS.indexOf(set)] && guard < 200);
+    usedT["order" + ORDER_SETS.indexOf(set)] = 1;
     var items = set.lines.map(function(ln, i){ return {txt:ln, pos:i}; });
     return {kind:"order", kicker:"Level 11 · Build it", why:set.why,
             ask:"Tap the lines in the order they should run.",
@@ -740,6 +750,7 @@
   /* ---------------- round ---------------- */
   function startLevel(n){
     state.session++;
+    usedT = {};
     $("lvlPill").textContent = "Level " + n;
     state.level = n; state.idx = 0; state.score = 0; state.locked = false;
     state.q = null; state.seq = [];
@@ -749,7 +760,7 @@
 
   function kickerText(){
     var L = LV();
-    return "Level " + L.n + " · " + (state.idx) + "/" + L.count + " · " + state.score + " right";
+    return "Level " + L.n + " · " + (state.idx) + "/" + L.count + " · " + state.score + " correct";
   }
 
   function nextQ(){
